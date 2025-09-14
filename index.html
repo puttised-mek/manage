@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภาพรวมการจัดอัตรากำลังและแผนจัดการขยะ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f9f9f7;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 640px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .flow-arrow::after {
+            content: '→';
+            font-size: 2rem;
+            line-height: 1;
+            color: #94D2BD;
+            margin: 0 0.5rem;
+        }
+        .flow-item:last-child .flow-arrow::after {
+            content: '';
+        }
+        .pyramid-level {
+            clip-path: polygon(10% 0, 90% 0, 100% 100%, 0% 100%);
+        }
+        .card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .details-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .details-content.open {
+            max-height: 1000px; /* Adjust as needed */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 antialiased">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#005F73]">ภาพรวมการจัดอัตรากำลังและภาระงาน</h1>
+            <p class="text-lg text-gray-600 mt-2">สรุปข้อมูลการจัดสรรบุคลากรและขอบเขตความรับผิดชอบในภารกิจหลัก</p>
+        </header>
+
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+            <div class="bg-[#005F73] text-white p-6 rounded-lg shadow-lg text-center">
+                <h3 class="text-5xl font-bold">3</h3>
+                <p class="mt-2 text-xl">ทีมปฏิบัติการหลัก</p>
+            </div>
+            <div class="bg-[#0A9396] text-white p-6 rounded-lg shadow-lg text-center">
+                <h3 class="text-5xl font-bold">35</h3>
+                <p class="mt-2 text-xl">บุคลากรที่จัดสรร (คน)</p>
+            </div>
+            <div class="bg-[#94D2BD] text-gray-800 p-6 rounded-lg shadow-lg text-center">
+                <h3 class="text-5xl font-bold">21+</h3>
+                <p class="mt-2 text-xl">จุดปฏิบัติงาน</p>
+            </div>
+        </section>
+
+        <div class="bg-white rounded-lg shadow-md p-6 mb-12">
+            <h2 class="text-2xl font-bold text-center text-[#005F73] mb-4">สัดส่วนบุคลากรในแต่ละทีม</h2>
+            <p class="text-center text-gray-600 mb-6">อินโฟกราฟิกนี้แสดงการกระจายตัวของบุคลากรที่ได้รับการจัดสรรเข้าสู่ทีมต่างๆ โดยทีมจัดการที่จอดรถมีจำนวนบุคลากรมากที่สุด สะท้อนถึงความสำคัญของการบริหารจัดการพื้นที่สัญจร</p>
+            <div class="chart-container h-80 sm:h-96">
+                <canvas id="teamDistributionChart"></canvas>
+            </div>
+        </div>
+        
+        <main class="space-y-12">
+
+            <section id="parking-team">
+                <h2 class="text-3xl font-bold text-[#005F73] mb-6 border-l-4 border-[#EE9B00] pl-4">1. ทีมบริหารจัดการที่จอดรถ</h2>
+                <p class="mb-8 text-gray-700">ทีมนี้มีภารกิจหลักในการดูแลและอำนวยความสะดวกด้านการจราจรและที่จอดรถให้เป็นระเบียบเรียบร้อย ครอบคลุมพื้นที่สำคัญหลายโซน ปฏิบัติงานตั้งแต่เวลา 04.00 - 16.00 น.</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-xl font-semibold text-center text-[#005F73] mb-4">จำนวนบุคลากรประจำโซน</h3>
+                        <p class="text-center text-gray-600 mb-6">แสดงการเปรียบเทียบจำนวนเจ้าหน้าที่ในแต่ละโซน โดยโซน E มีจำนวนเจ้าหน้าที่มากที่สุดเพื่อรองรับปริมาณรถในพื้นที่อาคารและห้องปฏิบัติการ</p>
+                        <div class="chart-container">
+                            <canvas id="parkingStaffChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-md p-6 flex flex-col justify-center">
+                        <h3 class="text-xl font-semibold text-center text-[#005F73] mb-4">กระบวนการทำงานหลัก</h3>
+                        <p class="text-center text-gray-600 mb-8">แผนภาพแสดงขั้นตอนความรับผิดชอบหลักของทีม ตั้งแต่การวางแผนไปจนถึงการรายงานผลเพื่อการปรับปรุง</p>
+                        <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center text-center">
+                             <div class="flow-item flex items-center mb-4 sm:mb-0">
+                                <div class="bg-[#E9D8A6] text-[#CA6702] p-4 rounded-lg shadow-sm">
+                                    <span class="font-bold">บริหารจัดการ</span>
+                                    <p class="text-sm">วางแผนและจัดระเบียบ</p>
+                                </div>
+                                <div class="flow-arrow hidden sm:block"></div>
+                            </div>
+                            <div class="flow-item flex items-center mb-4 sm:mb-0">
+                                <div class="bg-[#E9D8A6] text-[#CA6702] p-4 rounded-lg shadow-sm">
+                                    <span class="font-bold">ควบคุมบัตร</span>
+                                    <p class="text-sm">ดูแลระบบเข้า-ออก</p>
+                                </div>
+                                <div class="flow-arrow hidden sm:block"></div>
+                            </div>
+                            <div class="flow-item flex items-center mb-4 sm:mb-0">
+                                <div class="bg-[#E9D8A6] text-[#CA6702] p-4 rounded-lg shadow-sm">
+                                    <span class="font-bold">ประสานงาน</span>
+                                    <p class="text-sm">ร่วมมือกับฝ่ายอื่นๆ</p>
+                                </div>
+                                <div class="flow-arrow hidden sm:block"></div>
+                            </div>
+                            <div class="flow-item flex items-center">
+                                <div class="bg-[#E9D8A6] text-[#CA6702] p-4 rounded-lg shadow-sm">
+                                    <span class="font-bold">รายงานผล</span>
+                                    <p class="text-sm">เก็บข้อมูลและปัญหา</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                 <div class="mt-8 bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-2xl font-bold text-center text-[#005F73] mb-6">รายชื่อผู้ปฏิบัติงานและพื้นที่รับผิดชอบ</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="text-lg font-semibold text-[#0A9396] mb-3">โซน A: วิทยาลัยนานาชาติ (IC) และ คณะพยาบาลศาสตร์ (NS)</h4>
+                            <ul class="list-disc list-inside space-y-2 bg-gray-50 p-4 rounded-md text-gray-700">
+                                <li>นายครรชิต ยอดแก้ว</li>
+                                <li>นายณัฐ ตรีลักษณวิลัย</li>
+                                <li>นายปราศรัย เพ็งปรีชา</li>
+                                <li>นายพร้อมพงศ์ ผุงเพิ่มตระกูล</li>
+                                <li>นายมนตรี แสงทวี</li>
+                                <li>นายยุทธวัชร อภิวาทนสิริ</li>
+                                <li>นายศุภชัย เด่นไตรรัตน์</li>
+                                <li>นายสมชาย มิตรเทวิน</li>
+                                <li>นายสาธร เบญจชาด</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-semibold text-[#0A9396] mb-3">โซน E: อาคารเจรจานวัตกรรม และ ห้องปฏิบัติการทดสอบยางล้อ</h4>
+                            <ul class="list-disc list-inside space-y-2 bg-gray-50 p-4 rounded-md text-gray-700">
+                                <li>นายทศพร ศรีไกรศร</li>
+                                <li>นายเทิดศักดิ์ คงดี</li>
+                                <li>นายนราธิป เขียวคำรพ</li>
+                                <li>นายพนอ เปียทอง</li>
+                                <li>นายพันธกานต์ แจ่มแจ้ง</li>
+                                <li>นายภัทรพล ไชยมาตย์</li>
+                                <li>นายฤทธิพร เพียรจันทร์</li>
+                                <li>นายวรทัต หงส์วาณิชวงศ์</li>
+                                <li>นายวรรษชล แก้วมณี</li>
+                                <li>นายวีระชน อยู่สำราญ</li>
+                                <li>นายสัญชัย สถิตสารธรรม</li>
+                                <li>นายสุรินทร์ วงษ์ตา</li>
+                                <li>นายสุริยัน จันทร์เงิน</li>
+                                <li>นายอนพัทย์ จันทร์ปราง</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="waste-team">
+                <h2 class="text-3xl font-bold text-[#005F73] mb-6 border-l-4 border-[#CA6702] pl-4">2. ทีมบริหารจัดการขยะ</h2>
+                <p class="mb-8 text-gray-700">ทีมนี้รับผิดชอบการจัดการขยะอย่างเป็นระบบ ตั้งแต่การให้คำแนะนำ คัดแยก ไปจนถึงการลำเลียงขยะไปยังจุดพัก เพื่อรักษาความสะอาดและสิ่งแวดล้อมที่ดี ปฏิบัติงานเวลา 07.00 - 15.00 น. ส่วนนี้จะแสดงภาพรวมของทีม และรายละเอียดแผนปฏิบัติการจะอยู่ในหัวข้อถัดไป</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-xl font-semibold text-center text-[#005F73] mb-4">สัดส่วนผู้ดูแล (พี่เลี้ยง)</h3>
+                        <p class="text-center text-gray-600 mb-6">แสดงการแบ่งสัดส่วนของทีมพี่เลี้ยงที่ดูแลการจัดการขยะระหว่างพื้นที่นอกอาคารและประจำอาคาร เพื่อให้การดำเนินงานเป็นไปอย่างครอบคลุม</p>
+                         <div class="chart-container">
+                            <canvas id="wasteSupervisorChart"></canvas>
+                        </div>
+                    </div>
+                     <div class="bg-white rounded-lg shadow-md p-6 flex flex-col justify-center items-center">
+                        <h3 class="text-xl font-semibold text-center text-[#005F73] mb-4">โครงสร้างความรับผิดชอบ</h3>
+                        <p class="text-center text-gray-600 mb-8">แผนภาพพีระมิดแสดงลำดับชั้นการทำงานร่วมกันของบุคลากร 3 ส่วนหลักเพื่อให้ภารกิจสำเร็จลุล่วง</p>
+                        <div class="w-full max-w-xs space-y-1 text-center text-white font-semibold">
+                            <div class="pyramid-level bg-[#BB3E03] p-3 w-full">ผู้ดูแล (พี่เลี้ยง)</div>
+                            <div class="pyramid-level bg-[#CA6702] p-3 w-4/5 mx-auto">เจ้าหน้าที่แม่บ้าน</div>
+                            <div class="pyramid-level bg-[#EE9B00] p-3 w-3/5 mx-auto">นักศึกษา</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-2xl font-bold text-center text-[#005F73] mb-6">รายชื่อผู้ดูแล (พี่เลี้ยง)</h3>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="text-lg font-semibold text-[#CA6702] mb-3">ทีมพี่เลี้ยง (นอกอาคาร)</h4>
+                            <ul class="list-disc list-inside space-y-2 bg-gray-50 p-4 rounded-md text-gray-700">
+                                <li>นางสาวเนตรา แย้มเดช</li>
+                                <li>นางสาวปิยนุช ถาวร</li>
+                                <li>นางสาววรัญญา การะเวก</li>
+                                <li>นางอมรรัตน์ โคตรรวงค์</li>
+                                <li>นางสาวศรีวิตรา ปิ่นตบแต่ง</li>
+                                <li>นายสุพจน์ ภาษีรอด</li>
+                                <li>นายธิระพงศ์ เหมทานนท์</li>
+                                <li>นางสาวมะลุลี เลี่ยมแหลม</li>
+                                <li>นางสาววราทิพย์ วัฒนวินิจฉัย</li>
+                                <li>นางสาวศันสณีย์ ศิริลักษณ์</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-semibold text-[#CA6702] mb-3">ทีมพี่เลี้ยง (ประจำอาคาร)</h4>
+                            <ul class="list-disc list-inside space-y-2 bg-gray-50 p-4 rounded-md text-gray-700">
+                               <li>นางสาววริษฐา จันทร์เจือศิริ</li>
+                               <li>นางสาวพิรญาณ์ ณ น่าน</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="muve-team">
+                <h2 class="text-3xl font-bold text-[#005F73] mb-6 border-l-4 border-[#AE2012] pl-4">3. ทีมรับ-ส่ง MUVE</h2>
+                <p class="mb-8 text-gray-700">ทีมนี้มีเป้าหมายเพื่อบริหารจัดการจุดขึ้น-ลงของรถ MUVE ให้มีประสิทธิภาพและปลอดภัยสูงสุด อย่างไรก็ตาม การจัดสรรบุคลากรสำหรับทีมนี้ยังอยู่ในระหว่างการพิจารณาความจำเป็น</p>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex flex-col md:flex-row items-center justify-between">
+                        <div class="text-center md:text-left mb-6 md:mb-0 md:w-1/2">
+                            <h3 class="text-xl font-semibold text-[#005F73] mb-2">สถานะ: <span class="text-[#AE2012]">รอพิจารณา</span></h3>
+                            <p class="text-gray-600">ปัจจุบันยังไม่มีการจัดสรรบุคลากรประจำจุด<br>โดยจะเน้นการสนับสนุนด้านป้ายบอกทางให้ชัดเจนก่อน</p>
+                        </div>
+                        <div class="w-full md:w-1/2">
+                            <h4 class="font-bold text-center text-gray-700 mb-4">จุดบริการตามแผนงาน (7 จุด)</h4>
+                            <ul class="list-disc list-inside bg-gray-50 p-4 rounded-md text-gray-700 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                                <li>หน้าอาคารอเนกประสงค์</li>
+                                <li>หน้า MU Condo</li>
+                                <li>หน้าคณะวิศวกรรมศาสตร์</li>
+                                <li>หน้าอาคารชีววิทยาศาสตร์</li>
+                                <li>หน้าอาคารเจรจานวัตกรรม</li>
+                                <li>หน้าอาคารอทิตยาทร</li>
+                                <li>หน้าคณะพยาบาลศาสตร์</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <hr class="my-12 border-t-2 border-gray-200">
+
+            <!-- Waste Management Plan Details Section -->
+            <section id="waste-management-plan" class="space-y-12">
+                <header class="text-center">
+                    <h2 class="text-4xl font-bold text-[#005F73]">รายละเอียดแผนปฏิบัติการจัดการขยะ</h2>
+                    <p class="max-w-3xl mx-auto text-gray-600 mt-2">
+                        แนวทางการจัดการขยะสำหรับกิจกรรม โดยอ้างอิงความสำเร็จจากงาน Open House ที่ผ่านมา เป้าหมายหลักคือการประสานงานและขอความร่วมมือจากทุกส่วนงานในการ "แยกขยะตั้งแต่ต้นทาง" เพื่อสร้างกิจกรรมที่สะอาดและเป็นมิตรต่อสิ่งแวดล้อม
+                    </p>
+                </header>
+
+                <div class="grid md:grid-cols-3 gap-8 text-center">
+                    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                        <div class="text-5xl mb-3">🏢</div>
+                        <h3 class="text-xl font-bold mb-2 text-[#AE2012]">ขยะอาคาร</h3>
+                        <p class="text-gray-500">กำกับดูแลการคัดแยกภายในอาคารหลัก 3 แห่ง</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                        <div class="text-5xl mb-3">🎉</div>
+                        <h3 class="text-xl font-bold mb-2 text-[#005F73]">ขยะกิจกรรมพิเศษ</h3>
+                        <p class="text-gray-500">จัดการพื้นที่หนาแน่นสูง เช่น โซนออกร้านและเวที</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                        <div class="text-5xl mb-3">🗑️</div>
+                        <h3 class="text-xl font-bold mb-2 text-[#0A9396]">ขยะ 17 จุด</h3>
+                        <p class="text-gray-500">บริหารจัดการจุดทิ้งขยะหลักทั่วพื้นที่จัดงาน</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-3xl font-bold text-center mb-8 text-[#005F73]">ทีมและหน้าที่รับผิดชอบ</h3>
+                     <p class="max-w-3xl mx-auto text-gray-600 mb-10 text-center">
+                        แผนนี้แบ่งความรับผิดชอบออกเป็น 3 ทีมหลักเพื่อให้การดำเนินงานชัดเจนและมีประสิทธิภาพสูงสุด คลิกที่แต่ละทีมเพื่อดูรายละเอียดหน้าที่และความรับผิดชอบ
+                    </p>
+                    <div class="space-y-6 max-w-4xl mx-auto">
+                        
+                        <div class="card bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+                            <button class="accordion-toggle w-full flex justify-between items-center p-6 text-left">
+                                <div class="flex items-center space-x-4">
+                                    <div class="text-3xl">🏢</div>
+                                    <div>
+                                        <h4 class="text-xl font-bold text-[#AE2012]">1. การจัดการขยะอาคาร</h4>
+                                        <p class="text-gray-500">ผู้ดูแล: คุณแมก, คุณโดซ, คุณอ้น</p>
+                                    </div>
+                                </div>
+                                <span class="transform transition-transform duration-300 text-2xl text-gray-400">▼</span>
+                            </button>
+                            <div class="details-content">
+                                <div class="p-6 pt-0 text-gray-700">
+                                    <p class="font-semibold mb-3">ภาพรวม: ผู้ดูแลอาคารแต่ละท่านจะรับผิดชอบกำกับดูแลการคัดแยกขยะภายในอาคารของตนเอง</p>
+                                    <ul class="list-disc list-inside space-y-2">
+                                        <li><span class="font-bold">อาคารศูนย์การเรียนรู้มหิดล (MLC):</span> คุณแมก</li>
+                                        <li><span class="font-bold">อาคารสิริวิทยา:</span> คุณโดซ</li>
+                                        <li><span class="font-bold">อาคารสิทธาคาร:</span> คุณอ้น</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+                            <button class="accordion-toggle w-full flex justify-between items-center p-6 text-left">
+                                <div class="flex items-center space-x-4">
+                                    <div class="text-3xl">🎉</div>
+                                    <div>
+                                        <h4 class="text-xl font-bold text-[#005F73]">2. การจัดการขยะกิจกรรมพิเศษ</h4>
+                                        <p class="text-gray-500">ประสานงานโดยทีมพี่เลี้ยงคัดแยกขยะ</p>
+                                    </div>
+                                </div>
+                                <span class="transform transition-transform duration-300 text-2xl text-gray-400">▼</span>
+                            </button>
+                            <div class="details-content">
+                                <div class="p-6 pt-0 grid md:grid-cols-2 gap-6 text-gray-700">
+                                   <div>
+                                        <h5 class="font-bold mb-2">พื้นที่เป้าหมายและทีมงาน</h5>
+                                        <ul class="list-disc list-inside space-y-2">
+                                            <li><span class="font-semibold">พื้นที่:</span> โซนออกร้านสิทธิประโยชน์</li>
+                                            <li><span class="font-semibold">จุดแยกขยะ:</span> (ต้องกำหนดจำนวนจุด)</li>
+                                            <li><span class="font-semibold">นักศึกษาช่วยงาน:</span> (ต้องกำหนดจำนวนคน)</li>
+                                            <li class="font-semibold text-[#0A9396]">ต้องการพี่เลี้ยง: 2 คน (หน้าที่: ประสานงานและดูแลน้องๆ)</li>
+                                        </ul>
+                                   </div>
+                                   <div>
+                                        <h5 class="font-bold mb-2">การกำกับดูแลและการสนับสนุน</h5>
+                                        <ul class="list-disc list-inside space-y-2">
+                                             <li><span class="font-semibold">พื้นที่กิจกรรม:</span> ทีมพี่เลี้ยงดูแล</li>
+                                             <li><span class="font-semibold">ภายในอาคาร:</span> ผู้ดูแลอาคารกำกับ</li>
+                                             <li class="font-semibold text-[#0A9396]">ต้องการทีมส่งข้าว, น้ำ, น้ำหวาน</li>
+                                        </ul>
+                                   </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+                            <button class="accordion-toggle w-full flex justify-between items-center p-6 text-left">
+                                <div class="flex items-center space-x-4">
+                                   <div class="text-3xl">🗑️</div>
+                                    <div>
+                                        <h4 class="text-xl font-bold text-[#0A9396]">3. การจัดการขยะ 17 จุด</h4>
+                                        <p class="text-gray-500">ผู้ดูแล: พี่หมอ</p>
+                                    </div>
+                                </div>
+                                <span class="transform transition-transform duration-300 text-2xl text-gray-400">▼</span>
+                            </button>
+                            <div class="details-content">
+                                 <div class="p-6 pt-0 text-gray-700">
+                                    <p class="font-semibold mb-3">ภาพรวม: บริหารจัดการจุดทิ้งขยะหลัก 17 จุดทั่วพื้นที่จัดงานให้มีประสิทธิภาพสูงสุด</p>
+                                    <ul class="list-disc list-inside space-y-2">
+                                        <li><span class="font-bold">ยกระดับอุปกรณ์:</span> เพิ่ม "ถังขยะแบบคู่ (Double Bins)" ทุกจุด</li>
+                                        <li><span class="font-bold">ทีมจัดเก็บ:</span> จัดให้มี "Walker" เดินเก็บและเคลียร์พื้นที่</li>
+                                        <li><span class="font-bold">กำหนดเวลารับขยะ:</span> สร้างตารางนัดรับขยะเศษอาหาร, น้ำ/น้ำแข็ง</li>
+                                        <li><span class="font-bold">บริหารจัดการคน:</span> จัดทำแผนการจัดการบุคลากร</li>
+                                        <li><span class="font-bold">การสื่อสาร:</span> สร้างกลุ่ม Line สำหรับนักศึกษาช่วยงานเพื่อสนับสนุน</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-3xl font-bold text-center mb-8 mt-16 text-[#005F73]">สรุปแผนปฏิบัติการ (Action Plan)</h3>
+                    <p class="max-w-3xl mx-auto text-gray-600 mb-10 text-center">
+                        นี่คือรายการสิ่งที่ต้องดำเนินการ (To-Do) เพื่อให้แผนการจัดการขยะสำเร็จลุล่วง แต่ละข้อคือส่วนประกอบสำคัญที่ต้องการการดำเนินการและการประสานงานร่วมกัน
+                    </p>
+                     <div class="max-w-4xl mx-auto bg-white p-6 md:p-8 rounded-xl shadow-md border border-gray-200">
+                        <div class="grid md:grid-cols-2 gap-x-8 gap-y-6">
+                            <div class="flex items-start space-x-3">
+                                <span class="text-green-500 text-2xl mt-1">✓</span>
+                                <div>
+                                    <h4 class="font-bold">เพิ่มถังขยะ Double Bins</h4>
+                                    <p class="text-gray-600 text-sm">ติดตั้งถังขยะแบบคู่ใน 17 จุดหลักให้ครบถ้วน</p>
+                                </div>
+                            </div>
+                           <div class="flex items-start space-x-3">
+                                <span class="text-green-500 text-2xl mt-1">✓</span>
+                                <div>
+                                    <h4 class="font-bold">จัดทีม Walker</h4>
+                                    <p class="text-gray-600 text-sm">จัดหาและวางแผนเส้นทางสำหรับทีมเดินเก็บขยะ</p>
+                                </div>
+                            </div>
+                           <div class="flex items-start space-x-3">
+                                <span class="text-yellow-500 text-2xl mt-1">!</span>
+                                <div>
+                                    <h4 class="font-bold">กำหนดจำนวนทีมงาน</h4>
+                                    <p class="text-gray-600 text-sm">ระบุจำนวน นศ. ช่วยงาน และโซนกิจกรรมพิเศษ</p>
+                                </div>
+                            </div>
+                           <div class="flex items-start space-x-3">
+                                <span class="text-green-500 text-2xl mt-1">✓</span>
+                                <div>
+                                    <h4 class="font-bold">จัดหาทีมพี่เลี้ยง 2 คน</h4>
+                                    <p class="text-gray-600 text-sm">คัดเลือกผู้ประสานงานสำหรับดูแลโซนกิจกรรมพิเศษ</p>
+                                </div>
+                            </div>
+                           <div class="flex items-start space-x-3">
+                                <span class="text-green-500 text-2xl mt-1">✓</span>
+                                <div>
+                                    <h4 class="font-bold">สร้างกลุ่ม Line</h4>
+                                    <p class="text-gray-600 text-sm">ตั้งกลุ่มสื่อสารสำหรับ นศ. และทีมงานหลัก</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <span class="text-yellow-500 text-2xl mt-1">!</span>
+                                <div>
+                                    <h4 class="font-bold">ทำแผนจัดการคน</h4>
+                                    <p class="text-gray-600 text-sm">มอบหมายหน้าที่และความรับผิดชอบของแต่ละทีม</p>
+                                </div>
+                            </div>
+                           <div class="flex items-start space-x-3">
+                                <span class="text-green-500 text-2xl mt-1">✓</span>
+                                <div>
+                                    <h4 class="font-bold">ประสานงานทีมส่งอาหาร</h4>
+                                    <p class="text-gray-600 text-sm">จัดหาทีมสนับสนุนด้านอาหารและเครื่องดื่ม</p>
+                                </div>
+                            </div>
+                           <div class="flex items-start space-x-3">
+                                <span class="text-yellow-500 text-2xl mt-1">!</span>
+                                <div>
+                                    <h4 class="font-bold">ทำตารางรับขยะพิเศษ</h4>
+                                    <p class="text-gray-600 text-sm">กำหนดเวลารับขยะเศษอาหารและน้ำแข็ง</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+        
+        <footer class="text-center mt-12 pt-6 border-t border-gray-300">
+            <p class="text-gray-500">เอกสารสรุปข้อมูล ณ วันที่ 14 กันยายน 2568</p>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tooltipTitleCallback = {
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                const item = tooltipItems[0];
+                                let label = item.chart.data.labels[item.dataIndex];
+                                if (Array.isArray(label)) {
+                                    return label.join(' ');
+                                } else {
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            
+            const brilliantBluesPalette = {
+                primary: '#005F73',
+                secondary: '#0A9396',
+                tertiary: '#94D2BD',
+                accent1: '#EE9B00',
+                accent2: '#CA6702',
+                accent3: '#AE2012'
+            };
+
+            const teamDistributionCtx = document.getElementById('teamDistributionChart');
+            if(teamDistributionCtx) {
+                new Chart(teamDistributionCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['ทีมจัดการที่จอดรถ', 'ทีมจัดการขยะ (พี่เลี้ยง)', 'ทีมรับ-ส่ง MUVE'],
+                        datasets: [{
+                            label: 'จำนวนบุคลากร',
+                            data: [23, 12, 0],
+                            backgroundColor: [
+                                brilliantBluesPalette.primary,
+                                brilliantBluesPalette.secondary,
+                                brilliantBluesPalette.tertiary,
+                            ],
+                            borderColor: '#FFFFFF',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        ...tooltipTitleCallback
+                    }
+                });
+            }
+
+            const parkingStaffCtx = document.getElementById('parkingStaffChart');
+            if(parkingStaffCtx) {
+                new Chart(parkingStaffCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['โซน A', 'โซน D', 'โซน E'],
+                        datasets: [{
+                            label: 'จำนวนบุคลากร (คน)',
+                            data: [9, 0, 14],
+                            backgroundColor: [
+                                brilliantBluesPalette.secondary,
+                                brilliantBluesPalette.tertiary,
+                                brilliantBluesPalette.primary
+                            ],
+                            borderColor: [
+                                brilliantBluesPalette.secondary,
+                                brilliantBluesPalette.tertiary,
+                                brilliantBluesPalette.primary
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 2
+                                }
+                            }
+                        },
+                         ...tooltipTitleCallback
+                    }
+                });
+            }
+
+            const wasteSupervisorCtx = document.getElementById('wasteSupervisorChart');
+            if(wasteSupervisorCtx) {
+                new Chart(wasteSupervisorCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['พี่เลี้ยง (นอกอาคาร)', 'พี่เลี้ยง (ประจำอาคาร)'],
+                        datasets: [{
+                            label: 'จำนวน',
+                            data: [10, 2],
+                            backgroundColor: [
+                                brilliantBluesPalette.accent1,
+                                brilliantBluesPalette.accent2
+                            ],
+                            borderColor: '#FFFFFF',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        ...tooltipTitleCallback
+                    }
+                });
+            }
+
+            const accordions = document.querySelectorAll('.accordion-toggle');
+            accordions.forEach(button => {
+                button.addEventListener('click', () => {
+                    const content = button.nextElementSibling;
+                    const icon = button.querySelector('span');
+                    
+                    if (content.classList.contains('open')) {
+                        content.classList.remove('open');
+                        icon.style.transform = 'rotate(0deg)';
+                    } else {
+                        content.classList.add('open');
+                        icon.style.transform = 'rotate(180deg)';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
+
